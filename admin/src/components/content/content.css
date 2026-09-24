@@ -1,0 +1,33 @@
+.content-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+.content-heading > .button { flex-shrink: 0; }
+.content-form-page { max-width: 900px; }
+.content-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.content-field { margin-bottom: 22px; }
+.content-field > label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 9px; }
+.content-field input { display: block; width: 100%; min-height: 44px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: white; color: var(--text); padding: 11px 12px; font: inherit; font-size: 14px; }
+.content-field textarea { width: 100%; resize: vertical; padding: 12px; line-height: 1.7; }
+.content-field select { font-size: 14px; }
+.active-field { background: var(--background, #f6f8fc); border-radius: var(--radius-sm); padding: 16px; margin: 24px 0; }
+.active-field label { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+.active-field input { width: 18px; height: 18px; accent-color: var(--primary); }
+.active-field .form-help { margin-bottom: 0; }
+.content-title-cell { min-width: 200px; max-width: 330px; overflow-wrap: anywhere; }
+.content-actions { display: flex; gap: 9px; align-items: center; white-space: nowrap; }
+.delete-link { background: #fff1f2; color: #ad2335; padding: 7px 10px; border: 0; border-radius: 5px; cursor: pointer; font: inherit; font-size: 11px; }
+.deadline-cell { display: flex; flex-direction: column; gap: 5px; white-space: nowrap; }
+.expired-label { font-size: 10px; color: #995615; }
+.content-dialog { margin: auto; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 28px; width: min(480px, calc(100% - 32px)); max-height: calc(100dvh - 32px); color: var(--text); box-shadow: 0 20px 80px #071c3840; }
+.content-dialog::backdrop { background: #071c3877; }
+.content-dialog h2 { font-size: 20px; }
+.content-dialog p { font-size: 14px; line-height: 1.7; margin: 18px 0 24px; overflow-wrap: anywhere; }
+.content-dialog .button-row { justify-content: flex-end; }
+.button.danger-button { background: #c43145; border-color: #c43145; color: white; }
+@media (max-width: 767px) {
+  .content-heading { flex-direction: column; gap: 0; margin-bottom: 22px; }
+  .content-heading > .button { width: 100%; }
+  .content-field input, .content-field textarea, .content-field select { font-size: 16px; }
+  .content-form .button-row > .button { flex: 1; min-height: 44px; }
+  .content-dialog { padding: 22px; }
+  .content-dialog .button { min-height: 44px; }
+  .content-actions a, .content-actions button { min-height: 40px; display: inline-flex; align-items: center; }
+}

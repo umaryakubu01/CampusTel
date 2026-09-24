@@ -1,0 +1,51 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--background); font-size: 14px; }
+button, input { font: inherit; }
+button, a, input { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+a { color: inherit; text-decoration: none; }
+h1, h2, h3, p { margin: 0; }
+button, a, input { outline-offset: 4px; }
+:focus-visible { outline: 3px solid #8d87ff; }
+input:focus-visible { outline: none; }
+.button { min-height: 42px; display: inline-flex; justify-content: center; align-items: center; gap: 9px; border-radius: var(--radius-sm); border: 1px solid transparent; padding: 11px 20px; font-weight: 600; transition: background .18s, box-shadow .18s; }
+.button--primary { background: var(--primary); color: white; box-shadow: 0 3px 8px #4e46f319; }
+.button--primary:hover:not(:disabled) { background: var(--primary-hover); }
+.button:disabled { opacity: .65; }
+.button--secondary { background: white; border-color: var(--border); color: var(--text); }
+.button-row { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.icon-button { background: transparent; border: 0; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 8px; color: inherit; }
+.icon-button:hover { background: #8c9ec114; }
+.brand { display: flex; align-items: center; gap: 10px; color: white; font-size: 22px; font-weight: 650; letter-spacing: -.6px; }
+.brand svg { width: 36px; height: 42px; color: #40bff4; stroke-width: 1.7; }
+.brand--large { flex-direction: column; gap: 15px; font-size: 35px; letter-spacing: -.6px; }
+.brand--large svg { width: 65px; height: 65px; color: #3cb8f6; }
+.loading { min-height: 300px; display: flex; align-items: center; justify-content: center; gap: 13px; color: var(--muted); }
+.loading--page { min-height: 100dvh; }
+.spinner { width: 24px; height: 24px; display: inline-block; border: 2px solid #dfddff; border-top-color: var(--primary); border-radius: 50%; animation: spin .8s linear infinite; }
+.spinner--small { width: 16px; height: 16px; border-color: #ffffff66; border-top-color: white; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.status-badge { display: inline-flex; align-items: center; border-radius: 5px; padding: 5px 8px; font-size: 11px; font-weight: 600; white-space: nowrap; line-height: 1; }
+.status--pending { color: #915000; background: #fff0bf; }
+.status--open, .status--reviewing { color: #214cc1; background: #e0eaff; }
+.status--in_progress { color: #643acb; background: #eee5ff; }
+.status--active, .status--resolved, .status--closed { color: #127442; background: #d9f4e3; }
+.status--inactive { color: #b12e3a; background: #ffe5e8; }
+.status--unknown { color: #4e5d73; background: #eef1f5; }
+.empty-state { min-height: 260px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 35px 25px; text-align: center; }
+.empty-icon { width: 52px; height: 52px; border-radius: 15px; color: #7383a4; background: #f1f4fa; display: grid; place-items: center; margin-bottom: 15px; }
+.empty-state h3 { font-size: 14px; font-weight: 600; margin-bottom: 7px; }
+.empty-state p { color: var(--muted); font-size: 12px; max-width: 250px; line-height: 1.65; }
+.error-card { background: white; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 55px 25px; text-align: center; }
+.error-card > svg { color: var(--muted); margin-bottom: 14px; }
+.error-card h2, .error-card h1 { font-size: 20px; margin-bottom: 9px; }
+.error-card p { color: var(--muted); line-height: 1.6; margin-bottom: 24px; }
+.session-error { min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
+.session-error .error-card { width: min(100%, 500px); }
+.skip-link { position: fixed; z-index: 100; top: 8px; left: 260px; transform: translateY(-150%); background: white; padding: 10px; border-radius: 5px; }
+.skip-link:focus { transform: translateY(0); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
+  .spinner { animation-duration: 1.8s; }
+}

@@ -1,0 +1,20 @@
+# Operating-system and editor artifacts
+.DS_Store
+*.swp
+*.swo
+*~
+
+# Logs and test coverage
+*.log
+coverage/
+
+# Local environment files (keep documented examples)
+.env
+.env.*
+!.env.example
+
+# Installed dependencies and generated output
+node_modules/
+dist/
+test-results/
+playwright-report/

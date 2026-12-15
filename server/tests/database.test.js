@@ -74,8 +74,8 @@ test('real MongoDB storage, seeds, HTTP menus, navigation and failure handling',
     assert.match(await post(`1*1*${i}`), /^END No /);
     assert.match(await post(`1*5*${i}`), /^END No /);
   }
-  assert.match(await post('1*2*1'), /^END Information is currently unavailable/);
-  assert.match(await post('2*2*1'), /^END Babu wannan bayani/);
+  assert.match(await post('1*2*1'), /^CON Enter your department code/);
+  assert.match(await post('2*2*1'), /^CON Shigar da lambar sashenka/);
   const seed = () => execFileAsync(process.execPath, ['scripts/seed.js'], {
     cwd: new URL('..', import.meta.url), env: { ...process.env, MONGODB_URI: uri },
   });
@@ -89,11 +89,7 @@ test('real MongoDB storage, seeds, HTTP menus, navigation and failure handling',
   assert.equal(await Information.countDocuments(), 12);
   assert.deepEqual((await Information.findById(firstInformation._id).lean()).createdAt, firstInformation.createdAt);
   const informationRoutes = [
-    ['1*2*1', 'exam_timetable'], ['1*2*2', 'academic_calendar'],
-    ['1*2*3', 'registration_guide'], ['1*2*4', 'department_information'],
-    ['1*3*1', 'security_contact'], ['1*3*2', 'medical_contact'],
-    ['1*4*2', 'portal_help'], ['1*4*3', 'payment_help'],
-    ['1*4*4', 'hostel_information'], ['1*4*5', 'student_affairs'],
+    ['1*2*2', 'academic_calendar'], ['1*2*3', 'registration_guide'],
     ['1*6*1', 'how_it_works'], ['1*6*4', 'about_campustel'],
   ];
   for (const [path, category] of informationRoutes) {
@@ -107,15 +103,15 @@ test('real MongoDB storage, seeds, HTTP menus, navigation and failure handling',
   }
   await Information.create({ category: 'exam_timetable', title: 'Current timetable', content: 'Confirmed current schedule.' });
   await Information.create({ category: 'exam_timetable', title: 'Hidden timetable', content: 'Hidden', isActive: false });
-  assert.match(await post('1*2*1'), /Current timetable/);
+  assert.match(await post('1*2*2'), /Academic Calendar/);
   await seed();
   assert.equal(await Information.countDocuments(), 14);
-  assert.match(await post('1*2*1'), /Current timetable/);
+  assert.match(await post('1*2*2'), /Academic Calendar/);
   const secondSeedRecord = await Announcement.findById(firstSeedRecord._id).lean();
   assert.deepEqual(secondSeedRecord.createdAt, firstSeedRecord.createdAt);
   assert.ok(firstSeedRecord.createdAt instanceof Date);
 
-  for (const text of ['', '1', '1*1', '1*2', '1*3', '1*3*3', '1*3*3*1', '1*3*3*1*1', '1*4', '1*4*6', '1*5', '1*6', '2']) {
+  for (const text of ['', '1', '1*1', '1*2', '1*3', '1*3*1', '1*3*1*1', '1*3*1*1*1', '1*4', '1*4*6', '1*5', '1*6', '2']) {
     assert.match(await post(text), /^CON /, text);
   }
   for (let i = 1; i <= 5; i++) {
@@ -157,7 +153,7 @@ test('real MongoDB storage, seeds, HTTP menus, navigation and failure handling',
   for (let type = 1; type <= 5; type++) {
     smsShouldFail = type >= 4;
     for (const [locationPath, location] of locations) {
-      const path = `1*3*3*${type}*${locationPath}`;
+      const path = `1*3*1*${type}*${locationPath}`;
       assert.match(await post(`${path}*2`), /cancelled/);
       const response = await post(`${path}*1`, true);
       const reference = response.match(/CT-[A-F0-9]{10}/)?.[0];
@@ -189,7 +185,7 @@ test('real MongoDB storage, seeds, HTTP menus, navigation and failure handling',
   assert.equal(smsMessages.length, 56);
   assert.equal(smsErrors.length, 22);
   assert.ok(smsErrors.every(message => message.includes('Invalid SMS credentials')));
-  for (const text of ['9', '1*3*3*constructor', '1*3*3*1*1*1*1*1*0', '1*4*6*1*0', '1*5*1*9']) {
+  for (const text of ['9', '1*3*1*constructor', '1*3*1*1*1*1*1*1*0', '1*4*6*1*0', '1*5*1*9']) {
     assert.match(await post(text), /^END Invalid option/);
   }
   assert.match(await post('1*4*6*1', false, ''), /valid phone number/);
@@ -206,7 +202,7 @@ test('real MongoDB storage, seeds, HTTP menus, navigation and failure handling',
   await mongoose.disconnect();
   const errors = [];
   t.mock.method(console, 'error', (message) => errors.push(message));
-  for (const text of ['1*1*1', '1*5*1', '1*2*1', '1*3*3*1*1*1*1*1', '1*4*6*1']) {
+  for (const text of ['1*1*1', '1*5*1', '1*2*1*ITF', '1*3*1*1*1*1*1*1', '1*4*6*1']) {
     assert.equal(await post(text), 'END Sorry, CampusTel is temporarily unavailable. Please try again later.');
   }
   assert.equal(errors.length, 5);

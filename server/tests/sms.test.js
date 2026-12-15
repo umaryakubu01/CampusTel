@@ -138,7 +138,7 @@ test('saved reports and support requests survive SMS failure and expose no sensi
   });
   for (const failure of [false, true]) {
     fail = failure;
-    const incident = await getUssdResponse('1*3*3*1*1*2*2*1', phone);
+    const incident = await getUssdResponse('1*3*1*1*1*2*2*1', phone);
     assert.match(incident, /^END Report received/);
     assert.ok(incident.includes(reports.at(-1).reference));
     assert.equal(reports.at(-1).location, 'Female Hostel - Block B');
@@ -154,12 +154,12 @@ test('saved reports and support requests survive SMS failure and expose no sensi
     assert.match(messages.at(-1).message, /Ticket: SUP-[A-F0-9]{10}\nStatus: Open/);
   }
   assert.equal(errors.length, 2);
-  for (const path of ['1*3*3*1*1*2*2*2', '1*3*3*1*1*2*2*0', '1*3*3*1*1*2*2*1*0', '1*4*6*2*0']) {
+  for (const path of ['1*3*1*1*1*2*2*2', '1*3*1*1*1*2*2*0', '1*3*1*1*1*2*2*1*0', '1*4*6*2*0']) {
     await getUssdResponse(path, phone);
   }
   assert.equal(messages.length, 4);
   t.mock.method(IncidentReport, 'create', async () => { throw new Error('Database failed'); });
-  await assert.rejects(getUssdResponse('1*3*3*1*3*1', phone), /Database failed/);
+  await assert.rejects(getUssdResponse('1*3*1*1*3*1', phone), /Database failed/);
   assert.equal(messages.length, 4);
 });
 

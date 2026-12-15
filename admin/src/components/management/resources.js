@@ -7,7 +7,7 @@ export const incidentResource = {
   subtitle: 'View and manage incident reports from students.',
   referenceField: 'reference', referenceLabel: 'Reference',
   categoryField: 'incidentType', categoryLabel: 'Type', filterKey: 'type', filterLabel: 'Incident Type',
-  categories: ['Theft', 'Harassment', 'Accident', 'Security Threat', 'Other'],
+  categories: ['Theft', 'Harassment', 'Accident', 'Security Threat', 'Other', 'Medical Emergency', 'Accident Requiring Medical Attention'],
   statuses: [['pending', 'Pending'], ['reviewing', 'Reviewing'], ['resolved', 'Resolved']],
   searchPlaceholder: 'Search reference, phone or location',
   emptyTitle: 'No incidents found.', notFound: 'Incident not found.',

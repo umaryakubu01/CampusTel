@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Bell, UsersRound, SquareCheckBig, Mail, LockKeyhole, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { homeForRole } from '../../routes/permissions';
 import Brand from '../../components/common/Brand';
 import Button from '../../components/common/Button';
 import './Login.css';
@@ -16,14 +17,14 @@ const features = [
 ];
 
 export default function Login() {
-  const { authenticated, login } = useAuth();
+  const { admin, authenticated, login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
-  if (authenticated) return <Navigate to="/dashboard" replace />;
+  if (authenticated) return <Navigate to={admin?.mustChangePassword ? '/change-password' : homeForRole(admin?.role)} replace />;
   const submit = async event => {
     event.preventDefault();
     if (submitting) return;

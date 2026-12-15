@@ -63,12 +63,12 @@ test('login validates input, returns minimal identity and JWT, updates lastLogin
   await login({ body: { email: ' ADMIN@EXAMPLE.TEST ', password } }, res);
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.success, true);
-  assert.deepEqual(Object.keys(res.body.admin).sort(), ['email', 'id', 'name', 'role']);
+  assert.deepEqual(Object.keys(res.body.admin).sort(), ['email', 'id', 'mustChangePassword', 'name', 'role']);
   assert.ok(admin.lastLogin instanceof Date);
   const claims = jwt.verify(res.body.token, process.env.JWT_SECRET);
   assert.equal(claims.exp - claims.iat, 8 * 3600);
   assert.equal(claims.adminId, String(admin._id));
-  assert.deepEqual(Object.keys(claims).sort(), ['adminId', 'aud', 'exp', 'iat', 'iss', 'role']);
+  assert.deepEqual(Object.keys(claims).sort(), ['adminId', 'aud', 'exp', 'iat', 'iss', 'role', 'ver']);
   assert.ok(!JSON.stringify(res.body).includes(password));
   for (const body of [{}, { email: {}, password }, { email: 'a@b.test', password: {} }]) {
     const invalid = response();
@@ -130,7 +130,7 @@ test('middleware rechecks active account and /me exposes only identity', async t
   await adminAuth(req, res, () => passed++);
   assert.equal(passed, 1);
   me(req, res);
-  assert.deepEqual(Object.keys(res.body.admin).sort(), ['email', 'id', 'name', 'role']);
+  assert.deepEqual(Object.keys(res.body.admin).sort(), ['email', 'id', 'mustChangePassword', 'name', 'role']);
   admin.isActive = false;
   await adminAuth(req, res, () => assert.fail());
   assert.equal(res.statusCode, 403);

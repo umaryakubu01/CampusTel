@@ -7,3 +7,7 @@ export function login(email, password) {
 export function getCurrentAdmin(signal) {
   return request('/api/admin/auth/me', { signal });
 }
+export function changePassword(currentPassword, newPassword, confirmPassword) {
+  return request('/api/admin/auth/change-password', { method: 'POST',
+    body: { currentPassword, newPassword, confirmPassword } });
+}

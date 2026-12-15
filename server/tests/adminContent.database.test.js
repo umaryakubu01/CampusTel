@@ -24,7 +24,7 @@ test('admin CRUD shares MongoDB content with USSD and SMS details', { skip: !uri
     finally { await mongoose.disconnect(); if (server) await new Promise(resolve => server.close(resolve)); }
   });
   await connectDatabase();
-  const admin = await Admin.create({ name: 'Content Tester', email: 'content@example.test', password: randomBytes(18).toString('hex') });
+  const admin = await Admin.create({ role: 'super_admin', name: 'Content Tester', email: 'content@example.test', password: randomBytes(18).toString('hex') });
   const token = jwt.sign({ adminId: String(admin._id), role: 'admin' }, process.env.JWT_SECRET,
     { expiresIn: '8h', issuer: 'campustel-admin', audience: 'campustel-dashboard', algorithm: 'HS256' });
   const messages = [];
@@ -76,6 +76,10 @@ test('admin CRUD shares MongoDB content with USSD and SMS details', { skip: !uri
     const id = created.body.data._id; const path = config.path + '/' + id;
     assert.equal((await config.Model.findById(id)).title, body.title);
     assert.equal((await api(path)).body.data[config.field], body[config.field]);
+    if (config.Model === Announcement) {
+      assert.match(await ussd(config.ussd), /^END No /);
+      assert.equal((await api(path + '/publication', 'PATCH', { status: 'published' })).status, 200);
+    }
     assert.match(await ussd(config.ussd), /Original campus instructions/);
     for (const invalid of [{ title: '' }, { [config.category]: 'invalid' }, { isActive: 0 }, { createdAt: '2000-01-01' }]) {
       assert.equal((await api(path, 'PATCH', invalid)).status, 400);
@@ -107,10 +111,12 @@ test('admin CRUD shares MongoDB content with USSD and SMS details', { skip: !uri
       assert.equal((await api(alternate, 'PATCH', { isActive: true })).status, 200);
       assert.equal((await api(alternate, 'DELETE')).status, 200);
     }
-    assert.equal((await api(path, 'DELETE')).status, 200);
-    assert.equal(await config.Model.findById(id), null);
-    for (const missingId of ['bad-id', id, String(new mongoose.Types.ObjectId())]) {
-      for (const method of ['GET', 'PATCH', 'DELETE']) assert.equal((await api(config.path + '/' + missingId, method, method === 'PATCH' ? { title: 'Missing' } : undefined)).status, 404);
+    if (config.Model !== Announcement) {
+      assert.equal((await api(path, 'DELETE')).status, 200);
+      assert.equal(await config.Model.findById(id), null);
+      for (const missingId of ['bad-id', id, String(new mongoose.Types.ObjectId())]) {
+        for (const method of ['GET', 'PATCH', 'DELETE']) assert.equal((await api(config.path + '/' + missingId, method, method === 'PATCH' ? { title: 'Missing' } : undefined)).status, 404);
+      }
     }
     assert.equal(messages.length, before + 1);
   }

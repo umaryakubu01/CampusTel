@@ -1,5 +1,7 @@
 export function publicAdmin(admin) {
-  return { id: String(admin._id), name: admin.name, email: admin.email, role: admin.role };
+  return { id: String(admin._id), name: admin.name, email: admin.email, role: admin.role,
+    mustChangePassword: Boolean(admin.mustChangePassword),
+    ...(admin.departmentId ? { departmentId: String(admin.departmentId) } : {}) };
 }
 
 export function jwtSettings() {

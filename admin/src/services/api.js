@@ -15,20 +15,20 @@ export function saveToken(token) {
   }
 }
 
-export async function request(path, { body, signal, authenticated = true, method } = {}) {
+export async function request(path, { body, signal, authenticated = true, method, rawBody, responseType } = {}) {
   const baseUrl = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, '');
   if (!baseUrl) throw new Error('The service address is not configured. Please contact your administrator.');
   const token = authenticated ? getToken() : null;
   let response;
   try {
     response = await fetch(baseUrl + path, {
-      method: method || (body === undefined ? 'GET' : 'POST'),
+      method: method || (body === undefined && rawBody === undefined ? 'GET' : 'POST'),
       headers: {
         Accept: 'application/json',
-        'Content-Type': 'application/json',
+        'Content-Type': rawBody === undefined ? 'application/json' : 'application/octet-stream',
         ...(token ? { Authorization: 'Bearer ' + token } : {}),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: rawBody === undefined ? (body === undefined ? undefined : JSON.stringify(body)) : rawBody,
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
       cache: 'no-store',
     });
@@ -36,10 +36,11 @@ export async function request(path, { body, signal, authenticated = true, method
     if (signal?.aborted) throw error;
     throw new Error('Unable to connect to CampusTel. Please try again.');
   }
-  if (authenticated && [401, 403].includes(response.status) && getToken() === token) {
+  if (authenticated && response.status === 401 && getToken() === token) {
     clearToken();
     window.dispatchEvent(new Event(SESSION_EXPIRED));
   }
+  if (response.ok && responseType === 'blob') return response.blob();
   let data;
   try { data = await response.json(); } catch {
     throw new Error('The service returned an unexpected response. Please try again.');
@@ -51,10 +52,16 @@ export async function request(path, { body, signal, authenticated = true, method
       404: 'Record not found.',
       409: contentRequest ? 'This category already has active information. Edit or deactivate that record first.' : 'This record changed. Refresh it and try again.',
       401: authenticated ? 'Your session has expired. Please sign in again.' : 'Invalid email or password.',
-      403: 'Your administrator account is inactive. Please contact your administrator.',
+      403: data.message === 'Admin account is inactive.'
+        ? 'Your administrator account is inactive. Please contact your administrator.'
+        : data.message === 'Department access is inactive.'
+          ? 'Your department access is inactive. Please contact a Super Admin.'
+          : 'Access denied. Your administrator role does not have permission for this action.',
       429: 'Too many sign-in attempts. Please try again later.',
     };
-    const error = new Error(messages[response.status] || 'The service is temporarily unavailable. Please try again.');
+    const managementRequest = /^\/api\/admin\/(departments|administrators|academic-settings|timetables|contacts)(?:[/?]|$)/.test(path);
+    const publicValidation = managementRequest && [400, 404, 409].includes(response.status) && typeof data.message === 'string';
+    const error = new Error(publicValidation ? data.message : messages[response.status] || 'The service is temporarily unavailable. Please try again.');
     error.status = response.status;
     throw error;
   }

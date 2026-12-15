@@ -5,9 +5,12 @@ import Loading from '../common/Loading';
 import StatusBadge from '../common/StatusBadge';
 import DateCell from '../common/DateCell';
 import Button from '../common/Button';
+import { useAuth } from '../../context/AuthContext';
+import { referIncident } from '../../services/incidentService';
 import './management.css';
 
 export default function RecordDetails({ resource }) {
+  const { admin } = useAuth();
   const { id } = useParams();
   const location = useLocation();
   const from = location.state?.from;
@@ -21,6 +24,11 @@ export default function RecordDetails({ resource }) {
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState('');
   const [saveError, setSaveError] = useState('');
+  const medicalRecord = resource.path === '/incidents' && record?.domain === 'medical';
+  const confidential = medicalRecord && admin?.role !== 'medical_admin';
+  const canUpdate = resource.path !== '/incidents' || (medicalRecord
+    ? admin?.role === 'medical_admin' : ['super_admin', 'security_admin'].includes(admin?.role));
+  const canRefer = resource.path === '/incidents' && (medicalRecord ? admin?.role === 'medical_admin' : admin?.role === 'security_admin');
   const submitting = useRef(false);
   const active = useRef(true);
   useEffect(() => {
@@ -87,13 +95,13 @@ export default function RecordDetails({ resource }) {
               <div><dt>{resource.referenceLabel}</dt><dd>{record[resource.referenceField]}</dd></div>
               <div><dt>{resource.categoryLabel === 'Type' ? 'Incident Type' : 'Topic'}</dt><dd>{record[resource.categoryField]}</dd></div>
               {resource.path === '/incidents' && <div><dt>Location</dt><dd>{record.location}</dd></div>}
-              <div><dt>Phone Number</dt><dd>{record.phoneNumber}</dd></div>
+              {record.phoneNumber && <div><dt>Phone Number</dt><dd>{record.phoneNumber}</dd></div>}
               <div><dt>Created Date</dt><dd><DateCell value={record.createdAt} /></dd></div>
               {record.updatedAt && <div><dt>Updated Date</dt><dd><DateCell value={record.updatedAt} /></dd></div>}
             </dl>
-            <div className="saved-note"><h3>Admin Note</h3><p>{record.adminNote || 'No admin note recorded.'}</p></div>
+            {!confidential && <div className="saved-note"><h3>Admin Note</h3><p>{record.adminNote || 'No admin note recorded.'}</p></div>}
           </section>
-          <section className="details-card" aria-labelledby="update-status-heading">
+          {canUpdate && <section className="details-card" aria-labelledby="update-status-heading">
             <h2 id="update-status-heading">Update status</h2><p className="section-description">Choose a new status and add an optional internal note.</p>
             <form className="status-form" onSubmit={submit}>
               {success && <div className="save-success" role="status"><CheckCircle2 size={18} />{success}</div>}
@@ -111,8 +119,11 @@ export default function RecordDetails({ resource }) {
               </Button>
               {saveError && <Button variant="secondary" disabled={saving} onClick={() => setAttempt(value => value + 1)}>Refresh details</Button>}
             </form>
-          </section>
+          </section>}
         </div>
+        {canRefer && <section className="details-card"><h2>Referral</h2><p>Share the report with the other response team without duplicating it.</p>
+          <Button variant="secondary" onClick={async () => { try { await referIncident(id, medicalRecord ? 'security' : 'medical'); setAttempt(value => value + 1); }
+            catch (failure) { setSaveError(failure.message); } }}>Refer to {medicalRecord ? 'Security' : 'Medical'}</Button></section>}
         <section className="details-card history-card" aria-labelledby="status-history-heading"><h2 id="status-history-heading">Status history</h2>
           {record.statusHistory?.length ? <ol className="status-history">
             {[...record.statusHistory].reverse().map((entry, index) => <li key={entry.changedAt + ':' + index}>

@@ -7,20 +7,20 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [admin, setAdmin] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [sessionError, setSessionError] = useState('');
+  const [sessionError, setSessionError] = useState(null);
   const generation = useRef(0);
 
   const logout = useCallback(() => {
     generation.current++;
     clearToken();
     setAdmin(null);
-    setSessionError('');
+    setSessionError(null);
     setLoading(false);
   }, []);
 
   const restoreSession = useCallback(async () => {
     const current = ++generation.current;
-    setSessionError('');
+    setSessionError(null);
     if (!getToken()) {
       setAdmin(null);
       setLoading(false);
@@ -33,7 +33,7 @@ export function AuthProvider({ children }) {
     } catch (error) {
       if (generation.current === current) {
         setAdmin(null);
-        if (![401, 403].includes(error.status)) setSessionError(error.message);
+        if (error.status !== 401) setSessionError(error);
       }
     } finally {
       if (generation.current === current) setLoading(false);
@@ -65,11 +65,17 @@ export function AuthProvider({ children }) {
     if (generation.current !== current) return;
     saveToken(result.token);
     setAdmin(result.admin);
-    setSessionError('');
+    setSessionError(null);
+  };
+  const changePassword = async (currentPassword, newPassword, confirmPassword) => {
+    const result = await authService.changePassword(currentPassword, newPassword, confirmPassword);
+    saveToken(result.token);
+    setAdmin(result.admin);
+    setSessionError(null);
   };
 
   return <AuthContext.Provider value={{
-    admin, authenticated: Boolean(admin), loading, sessionError, restoreSession, login, logout,
+    admin, authenticated: Boolean(admin), loading, sessionError, restoreSession, login, logout, changePassword,
   }}>{children}</AuthContext.Provider>;
 }
 

@@ -10,6 +10,7 @@
   background: linear-gradient(160deg, #082641 0%, #061e32 70%, #09253c 100%);
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
   color: #eff5ff;
 }
 .sidebar-brand {

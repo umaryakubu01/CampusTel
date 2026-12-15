@@ -69,6 +69,7 @@ for (const config of cases) {
     const res = response();
     await config.update(req, res);
     assert.equal(res.body.changed, true);
+    assert.equal(res.body.notification, 'accepted');
     assert.equal(record.adminNote, 'Private note');
     assert.equal(record.statusHistory[0].note, 'Private note');
     assert.ok(record.statusHistory[0].changedAt instanceof Date);
@@ -88,6 +89,8 @@ for (const config of cases) {
     assert.equal(send.mock.callCount(), 2);
     assert.ok(errors.some(message => message.includes('Provider rejected')));
     assert.equal(res.body.success, true);
+    assert.equal(res.body.notification, 'failed');
+    assert.match(res.body.message, /SMS notification could not be confirmed/);
     assert.ok(!JSON.stringify(res.body).includes('Provider rejected'));
     await config.update({ ...req, body: { status: config.initial, note: '' } }, res);
     assert.equal(record.adminNote, '');

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const admin = { id: 'test-admin', name: 'Amina Yusuf', email: 'admin@example.test', role: 'admin' };
+const admin = { id: 'test-admin', name: 'Amina Yusuf', email: 'admin@example.test', role: 'super_admin' };
 const token = 'browser-test-token';
 const fixture = {
   success: true,

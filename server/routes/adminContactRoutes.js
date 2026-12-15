@@ -1,0 +1,13 @@
+import { Router } from 'express';
+import adminAuth from '../middleware/adminAuth.js';
+import { requireRole, enforceDepartmentScope } from '../middleware/adminRoles.js';
+import * as controller from '../controllers/adminContactController.js';
+const router = Router();
+router.use(adminAuth, requireRole('super_admin', 'department_admin'), enforceDepartmentScope);
+router.get('/', controller.list);
+router.post('/', requireRole('department_admin'), controller.create);
+router.get('/:id', controller.details);
+router.patch('/:id', requireRole('department_admin'), controller.update);
+router.delete('/:id', requireRole('department_admin'), controller.remove);
+router.patch('/:id/publication', requireRole('department_admin'), controller.publication);
+export default router;

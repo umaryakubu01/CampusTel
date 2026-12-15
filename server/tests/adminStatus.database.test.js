@@ -29,7 +29,7 @@ test('protected status endpoints persist notes/history and survive SMS failures 
     }
   });
   await connectDatabase();
-  const admin = await Admin.create({ name: 'Status Tester', email: 'status@example.test', password: randomBytes(18).toString('hex') });
+  const admin = await Admin.create({ role: 'super_admin', name: 'Status Tester', email: 'status@example.test', password: randomBytes(18).toString('hex') });
   const token = jwt.sign({ adminId: String(admin._id), role: 'admin' }, process.env.JWT_SECRET,
     { expiresIn: '8h', issuer: 'campustel-admin', audience: 'campustel-dashboard', algorithm: 'HS256' });
   let failSms = false;

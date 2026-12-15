@@ -5,7 +5,7 @@ import * as information from '../../services/informationService';
 export const label = value => value.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
 export const contentResources = [
   { path: '/announcements', title: 'Announcements', singular: 'Announcement', category: 'category',
-    categories: ['academic', 'exam', 'registration', 'event', 'general'], body: 'message', maxLength: 1000,
+    categories: ['academic', 'exam', 'registration', 'event', 'general', 'department', 'security', 'medical', 'support'], body: 'message', maxLength: 1000,
     ...announcements },
   { path: '/opportunities', title: 'Opportunities', singular: 'Opportunity', category: 'type',
     categories: ['scholarship', 'internship', 'tech', 'competition', 'training'], body: 'description', maxLength: 1000,

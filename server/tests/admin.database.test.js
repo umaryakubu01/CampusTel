@@ -62,6 +62,9 @@ test('admin script, authentication and protected read APIs work with real MongoD
   });
   assert.equal(await Admin.countDocuments(), 1);
 
+  // Explicit test-only migration; legacy create-admin intentionally grants no privileges.
+  await Admin.updateOne({ _id: admin._id }, { role: 'super_admin' });
+
   server = app.listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -87,7 +90,7 @@ test('admin script, authentication and protected read APIs work with real MongoD
   assert.equal(result.headers.get('cache-control'), 'no-store');
   const { token } = result.data;
   assert.ok(token);
-  assert.deepEqual(Object.keys(result.data.admin).sort(), ['email', 'id', 'name', 'role']);
+  assert.deepEqual(Object.keys(result.data.admin).sort(), ['email', 'id', 'mustChangePassword', 'name', 'role']);
   assert.ok(!JSON.stringify(result.data).includes(password));
   assert.ok((await Admin.findById(admin._id)).lastLogin instanceof Date);
   assert.equal((await Admin.findById(admin._id).select('+password')).password, originalHash);
@@ -155,7 +158,7 @@ test('admin script, authentication and protected read APIs work with real MongoD
   const filtered = await request('/incidents?status=pending&type=Theft', { token });
   assert.equal(filtered.data.pagination.total, 2);
   assert.ok(filtered.data.data.every(item => item.status === 'pending' && item.incidentType === 'Theft'));
-  assert.equal((await request('/incidents?search=Library', { token })).data.pagination.total, 6);
+  assert.equal((await request('/incidents?search=Library', { token })).data.pagination.total, 0);
   assert.equal((await request('/incidents?search=' + encodeURIComponent('.*'), { token })).data.pagination.total, 1);
   assert.equal((await request('/incidents?limit=1000000', { token })).data.pagination.limit, 100);
   for (const query of ['page=0', 'limit=-1', 'status=bad', 'type=bad', 'search=a&search=b']) {

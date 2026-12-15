@@ -5,3 +5,4 @@ export const get = (id, signal) => request(base + '/' + encodeURIComponent(id), 
 export const create = body => request(base, { method: 'POST', body });
 export const update = (id, body) => request(base + '/' + encodeURIComponent(id), { method: 'PATCH', body });
 export const remove = id => request(base + '/' + encodeURIComponent(id), { method: 'DELETE' });
+export const publication = (id, status) => request(base + '/' + encodeURIComponent(id) + '/publication', { method: 'PATCH', body: { status } });

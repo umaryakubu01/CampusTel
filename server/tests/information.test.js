@@ -6,17 +6,8 @@ import SupportRequest from '../models/SupportRequest.js';
 import { getUssdResponse } from '../services/ussdService.js';
 
 const routes = {
-  '1*2*1': 'exam_timetable', '1*2*2': 'academic_calendar',
-  '1*2*3': 'registration_guide', '1*2*4': 'department_information',
-  '1*2*5*1': 'security_contact', '1*2*5*2': 'medical_contact',
-  '1*2*5*3': 'student_affairs', '1*2*5*4': 'portal_help',
-  '1*3*1': 'security_contact', '1*3*2': 'medical_contact',
-  '1*3*4*1': 'security_contact', '1*3*4*2': 'medical_contact',
-  '1*3*4*3': 'student_affairs', '1*4*1': 'registration_guide',
-  '1*4*2': 'portal_help', '1*4*3': 'payment_help',
-  '1*4*4': 'hostel_information', '1*4*5': 'student_affairs',
+  '1*2*2': 'academic_calendar', '1*2*3': 'registration_guide',
   '1*6*1': 'how_it_works', '1*6*4': 'about_campustel',
-  '1*6*2*2': 'portal_help',
 };
 const phone = '+2348012345678';
 
@@ -65,9 +56,9 @@ test('every information route requests latest active category and supports Back 
 
 test('missing information gives friendly English and Hausa responses', async t => {
   information(t, null);
-  assert.equal(await getUssdResponse('1*2*1'),
+  assert.equal(await getUssdResponse('1*2*2'),
     'END Information is currently unavailable. Please try again later.');
-  assert.equal(await getUssdResponse('2*2*1'),
+  assert.equal(await getUssdResponse('2*2*2'),
     'END Babu wannan bayani a yanzu. A sake gwadawa anjima.');
 });
 
@@ -89,8 +80,8 @@ test('all long information routes send full content only on explicit selection',
     assert.match(await getUssdResponse(path + '*1*0', phone), /^END Invalid/);
     assert.equal(send.mock.callCount(), count + 1);
   }
-  assert.match(await getUssdResponse('2*2*1'), /Aika cikakken bayani/);
-  assert.match(await getUssdResponse('2*2*1*1', phone), /^END Details accepted/);
+  assert.match(await getUssdResponse('2*2*2'), /Aika cikakken bayani/);
+  assert.match(await getUssdResponse('2*2*2*1', phone), /^END Details accepted/);
 });
 
 test('information SMS failure is logged and contained', async t => {
@@ -121,13 +112,9 @@ test('deep contacts, Help support alias, Hausa and language switching navigate c
     assert.equal(saved.at(-1).topic, 'School Portal');
     assert.equal(saved.at(-1).phoneNumber, phone);
     assert.match(saved.at(-1).ticket, /^SUP-[A-F0-9]{10}$/);
-    assert.equal(await getUssdResponse(`${language}*2*5*1*0*2*0*0`),
-      await getUssdResponse(`${language}*2`));
-    assert.equal(await getUssdResponse(`${language}*3*4*2*0*0`),
-      await getUssdResponse(`${language}*3`));
   }
   assert.match(await getUssdResponse('2*6*3*1'), /^CON CampusTel/);
-  assert.match(await getUssdResponse('2*3*3*1*1*1*0*2*3'), /Female Hostel - Block C/);
+  assert.match(await getUssdResponse('2*3*1*1*1*1*0*2*3'), /Female Hostel - Block C/);
   assert.equal(saved.length, 2);
 });
 

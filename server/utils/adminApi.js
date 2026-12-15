@@ -13,7 +13,7 @@ function positiveInteger(value, fallback, field) {
   return Number(value);
 }
 
-export async function listRecords(req, res, Model, { filters = {}, searchFields = [] } = {}) {
+export async function listRecords(req, res, Model, { filters = {}, searchFields = [], scope = {}, transform = value => value, searchOr = [] } = {}) {
   const page = positiveInteger(req.query.page, 1, 'page');
   const limit = Math.min(positiveInteger(req.query.limit, 20, 'limit'), 100);
   if (page > 100000) throw badRequest('Page is too large.');
@@ -39,32 +39,44 @@ export async function listRecords(req, res, Model, { filters = {}, searchFields 
     const search = req.query.search.trim();
     if (search) {
       const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      query.$or = searchFields.map(field => ({ [field]: { $regex: escaped, $options: 'i' } }));
+      query.$or = [...searchFields.map(field => ({ [field]: { $regex: escaped, $options: 'i' } })), ...searchOr];
     }
   }
+  if (query.$or && scope.$or) {
+    const search = query.$or;
+    delete query.$or;
+    Object.assign(query, scope);
+    query.$and = [{ $or: search }, { $or: scope.$or }];
+    delete query.$or;
+  } else Object.assign(query, scope);
   const [data, total] = await Promise.all([
     Model.find(query).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     Model.countDocuments(query),
   ]);
-  res.json({ success: true, data, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
+  res.json({ success: true, data: data.map(transform), pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
 }
 
-export async function recordDetails(req, res, Model) {
+export async function recordDetails(req, res, Model, scope = null, transform = value => value) {
   if (!/^[a-f\d]{24}$/i.test(req.params.id)) {
     return res.status(404).json({ success: false, message: 'Record not found.' });
   }
-  const data = await Model.findById(req.params.id).lean();
+  const data = await (scope ? Model.findOne({ _id: req.params.id, ...scope }) : Model.findById(req.params.id)).lean();
   if (!data) return res.status(404).json({ success: false, message: 'Record not found.' });
-  res.json({ success: true, data });
+  res.json({ success: true, data: transform(data) });
 }
 
 // Mounted only under /api/admin; existing USSD error handling is unchanged.
 export function adminErrorHandler(error, _req, res, _next) {
-  const status = [400, 503].includes(error.status) ? error.status : 500;
+  const status = error.code === 11000 || error.name === 'VersionError' ? 409
+    : ['ValidationError', 'CastError'].includes(error.name) ? 400
+    : [400, 403, 404, 409, 503].includes(error.status) ? error.status : 500;
   if (status === 500) console.error('Admin API request failed. Check database availability.');
   res.status(status).json({
     success: false,
     message: status === 500 ? 'Admin service is temporarily unavailable. Please try again later.'
-      : error.publicMessage || 'Invalid request.',
+      : error.name === 'VersionError' ? 'This record changed. Refresh it and try again.'
+      : error.code === 11000 ? 'A record with these unique fields already exists.'
+        : error.name === 'ValidationError' ? Object.values(error.errors).map(e => e.message).join(' ')
+          : error.publicMessage || 'Invalid request.',
   });
 }

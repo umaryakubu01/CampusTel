@@ -8,6 +8,7 @@ const cap = text => text.charAt(0).toUpperCase() + text.slice(1);
 async function setup(page, config, options = {}) {
   const records = Array.from({ length: 12 }, (_, i) => ({ _id: String(i + 1).padStart(24, '0'), title: 'Demo content ' + i,
     [config.category]: config.value, [config.field]: 'Demo campus guidance.', isActive: i % 2 === 0,
+    ...(config.path === '/announcements' ? { scope: 'general', publicationStatus: i % 2 === 0 ? 'published' : 'draft' } : {}),
     ...(config.field === 'description' ? { deadline: '2020-10-30T00:00:00.000Z' } : {}),
     createdAt: '2026-09-14T10:00:00.000Z', updatedAt: '2026-09-14T10:00:00.000Z' }));
   const calls = [];
@@ -19,7 +20,7 @@ async function setup(page, config, options = {}) {
     const body = request.postData() ? request.postDataJSON() : undefined;
     calls.push({ path, method, body, query: Object.fromEntries(url.searchParams) });
     if (options.expired) return reply({ success: false }, 401);
-    if (path === '/auth/me') return reply({ success: true, admin: { name: 'Amina Yusuf', role: 'admin', email: 'admin@example.test' } });
+    if (path === '/auth/me') return reply({ success: true, admin: { name: 'Amina Yusuf', role: 'super_admin', email: 'admin@example.test' } });
     if (options.failure && path.startsWith(config.path)) return reply({ success: false, message: 'Sensitive database error' }, options.failure);
     if (path === config.path && method === 'GET') {
       const selected = records.filter(record => (!url.searchParams.get('search') || record.title.includes(url.searchParams.get('search')))
@@ -30,8 +31,14 @@ async function setup(page, config, options = {}) {
     }
     if (method === 'POST' && path === config.path) {
       if (options.hold) await options.hold;
-      const data = { ...body, _id: 'f'.repeat(24), createdAt: '2026-09-15T12:00:00.000Z', updatedAt: '2026-09-15T12:00:00.000Z' };
+      const data = { ...body, _id: 'f'.repeat(24), createdAt: '2026-09-15T12:00:00.000Z', updatedAt: '2026-09-15T12:00:00.000Z',
+        ...(config.path === '/announcements' ? { scope: 'general', publicationStatus: 'draft' } : {}) };
       records.unshift(data); return reply({ success: true, data }, 201);
+    }
+    if (config.path === '/announcements' && path.endsWith('/publication') && method === 'PATCH') {
+      const record = records.find(item => path === config.path + '/' + item._id + '/publication');
+      if (!record) return reply({ success: false }, 404);
+      record.publicationStatus = body.status; return reply({ success: true, data: record });
     }
     const record = records.find(item => path === config.path + '/' + item._id);
     if (!record) return reply({ success: false }, 404);
@@ -70,7 +77,7 @@ for (const config of configs) {
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'No content found.' })).toBeVisible();
   });
-  test(config.title + ' create, edit, deactivate, restore and confirmed delete', async ({ page }) => {
+  test(config.title + (config.path === '/announcements' ? ' create, edit and publish within scope' : ' create, edit, deactivate, restore and confirmed delete'), async ({ page }) => {
     const options = {}; const { calls } = await setup(page, config, options);
     await page.getByRole('link', { name: 'Create ' + config.singular, exact: true }).click();
     await page.getByRole('button', { name: 'Create ' + config.singular, exact: true }).click();
@@ -92,6 +99,16 @@ for (const config of configs) {
     expect(calls.findLast(call => call.method === 'PATCH').body.isActive).toBe(false);
     await page.reload(); await expect(page.getByLabel('Active', { exact: true })).not.toBeChecked();
     await page.getByRole('link', { name: 'Back to ' + config.title.toLowerCase(), exact: true }).click();
+    if (config.path === '/announcements') {
+      await page.getByRole('button', { name: 'Manage My Announcements' }).click();
+      const row = page.getByRole('row').filter({ hasText: 'Updated student guidance' });
+      await expect(row.getByText('draft', { exact: true })).toBeVisible();
+      await row.getByRole('button', { name: 'Publish' }).click();
+      await expect(page.getByText('Announcement published.', { exact: true })).toBeVisible();
+      await expect(row.getByRole('button', { name: 'Unpublish' })).toBeVisible();
+      expect(calls.filter(call => call.method === 'DELETE')).toHaveLength(0);
+      return;
+    }
     const row = page.getByRole('row').filter({ hasText: 'Updated student guidance' });
     await expect(row.getByText('Inactive', { exact: true })).toBeVisible();
     await row.getByRole('button', { name: 'Delete Updated student guidance' }).click();
@@ -109,7 +126,7 @@ for (const config of configs) {
     expect(calls.filter(call => call.method === 'DELETE')).toHaveLength(1);
     await expect(page.getByText('Updated student guidance', { exact: true })).toHaveCount(0);
   });
-  test(config.title + ' errors, mobile forms, modal and navigation', async ({ page }) => {
+  test(config.title + (config.path === '/announcements' ? ' errors, mobile forms and navigation' : ' errors, mobile forms, modal and navigation'), async ({ page }) => {
     const options = {}; await setup(page, config, options);
     await page.goto(config.path + '/missing/edit');
     await expect(page.getByRole('heading', { name: config.singular + ' not found.' })).toBeVisible();
@@ -121,6 +138,7 @@ for (const config of configs) {
     await page.getByRole('button', { name: 'Open navigation' }).click();
     await page.getByRole('link', { name: config.title, exact: true }).click();
     await expect(page.locator('.sidebar--open')).toHaveCount(0);
+    if (config.path === '/announcements') await page.getByRole('button', { name: 'Manage My Announcements' }).click();
     await page.getByRole('link', { name: 'Edit Demo content 0', exact: true }).click();
     await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Demo content 0');
     options.failure = config.field === 'content' ? 409 : 400;
@@ -131,6 +149,11 @@ for (const config of configs) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
     await page.screenshot({ path: 'test-results/' + config.path.slice(1) + '-mobile-form.png', fullPage: true });
     await page.getByRole('link', { name: 'Back to ' + config.title.toLowerCase(), exact: true }).click();
+    if (config.path === '/announcements') {
+      await page.getByRole('button', { name: 'Manage My Announcements' }).click();
+      await expect(page.getByRole('button', { name: 'Unpublish', exact: true }).first()).toBeVisible();
+      return;
+    }
     if (config.field === 'description') await expect(page.getByText('Expired', { exact: true }).first()).toBeVisible();
     await page.getByRole('button', { name: 'Delete Demo content 0', exact: true }).click();
     await expect(page.getByRole('dialog')).toBeVisible();

@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
+import Department from './Department.js';
 
 const adminSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true, maxlength: 100 },
@@ -15,12 +16,31 @@ const adminSchema = new mongoose.Schema({
       message: 'Password must be at least 12 characters and at most 72 UTF-8 bytes.',
     },
   },
-  role: { type: String, enum: ['admin'], default: 'admin' },
+  role: { type: String, enum: ['admin', 'super_admin', 'department_admin', 'security_admin', 'medical_admin', 'support_admin'], default: 'admin' },
+  departmentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Department' },
   isActive: { type: Boolean, default: true },
+  archivedAt: { type: Date, default: null },
+  mustChangePassword: { type: Boolean, default: false },
+  tokenVersion: { type: Number, default: 0, min: 0 },
   lastLogin: Date,
 }, {
   timestamps: true,
   toJSON: { transform: (_doc, result) => { delete result.password; return result; } },
+});
+
+adminSchema.index({ role: 1, isActive: 1 });
+adminSchema.index({ role: 1 }, { unique: true, partialFilterExpression: { role: 'super_admin' } });
+
+adminSchema.pre('validate', async function () {
+  if (this.role === 'department_admin') {
+    // Preserve historical assignments when disabling an account after its department closes.
+    if (!this.isActive && !this.isNew && !this.isModified('departmentId') && !this.isModified('role')) return;
+    if (!this.departmentId || !await Department.exists({ _id: this.departmentId, isActive: true }).session(this.$session())) {
+      this.invalidate('departmentId', 'Department administrators require a valid active department.');
+    }
+  } else if (this.departmentId) {
+    this.invalidate('departmentId', 'Only department administrators may have a department.');
+  }
 });
 
 adminSchema.pre('save', async function () {

@@ -27,9 +27,9 @@ async function setup(page, config, options = {}) {
     const reply = (body, status = 200) => route.fulfill({ status, json: body, headers });
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     calls.push({ path, query: Object.fromEntries(url.searchParams), method: request.method(), body: request.postData() ? request.postDataJSON() : undefined });
-    if (path === '/auth/login') return reply({ success: true, token: 'management-test-token', admin: { name: 'Amina Yusuf', role: 'admin', email: 'admin@example.test' } });
+    if (path === '/auth/login') return reply({ success: true, token: 'management-test-token', admin: { name: 'Amina Yusuf', role: 'super_admin', email: 'admin@example.test' } });
     if (options.expired) return reply({ success: false }, 401);
-    if (path === '/auth/me') return reply({ success: true, admin: { name: 'Amina Yusuf', role: 'admin', email: 'admin@example.test' } });
+    if (path === '/auth/me') return reply({ success: true, admin: { name: 'Amina Yusuf', role: 'super_admin', email: 'admin@example.test' } });
     if (path === '/dashboard') return reply({
       success: true, stats: { incidents: { total: 12, pending: 4 }, support: { total: 12, open: 4 },
         announcements: { active: 2 }, opportunities: { active: 3 } }, recentIncidents: [], recentSupportRequests: [],
@@ -142,6 +142,7 @@ for (const config of configurations) {
     options.listFailure = 0;
     await page.getByRole('button', { name: 'Retry' }).click();
     await page.getByRole('link', { name: 'View ' + config.prefix + '11', exact: true }).click();
+    await expect(page.locator('.details-card-heading .status-badge')).toHaveText(config.initialLabel);
     options.saveFailure = 409;
     await page.getByLabel('Status', { exact: true }).selectOption(config.next);
     await page.getByRole('button', { name: 'Update Status', exact: true }).click();
@@ -161,6 +162,7 @@ for (const config of configurations) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
     await page.screenshot({ path: 'test-results/' + config.path.slice(1) + '-mobile-list.png', fullPage: true });
     await page.getByRole('link', { name: 'View ' + config.prefix + '11', exact: true }).click();
+    await expect(page.locator('.details-card-heading .status-badge')).toHaveText(config.initialLabel);
     await page.getByLabel('Status', { exact: true }).selectOption(config.next);
     let release;
     options.hold = new Promise(resolve => { release = resolve; });

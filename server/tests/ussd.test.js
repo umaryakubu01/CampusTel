@@ -12,7 +12,7 @@ import { logError } from '../utils/logError.js';
 const phone = '+2348000000000';
 
 test('existing non-database menus, Hausa, Back and Change Language still work', async () => {
-  for (const text of ['', '1', '1*1', '1*2', '1*3', '1*3*3', '1*4', '1*4*6', '1*5', '1*6', '2']) {
+  for (const text of ['', '1', '1*1', '1*2', '1*3', '1*3*1', '1*4', '1*4*6', '1*5', '1*6', '2']) {
     assert.match(await getUssdResponse(text), /^CON /, text);
   }
   assert.match(await getUssdResponse('1*2*0*5'), /^CON Opportunities/);
@@ -21,7 +21,7 @@ test('existing non-database menus, Hausa, Back and Change Language still work', 
   for (let option = 1; option <= 6; option++) {
     assert.match(await getUssdResponse(`2*${option}`), /^CON /);
   }
-  for (const text of ['1*2*5', '1*3*4', '1*6*2', '2*2*5', '2*3*4', '2*6*2']) {
+  for (const text of ['1*2*4', '1*6*2', '2*2*4', '2*6*2']) {
     assert.match(await getUssdResponse(text), /^CON /, text);
   }
 });
@@ -38,22 +38,22 @@ test('every incident confirmation uses the selected labels, without saving', asy
     ['2', 'Lecture Area'], ['3', 'Library'], ['4', 'School Gate'], ['5', 'Other'],
   ];
   for (let type = 1; type <= 5; type++) {
-    assert.match(await getUssdResponse(`1*3*3*${type}`), /^CON Where/);
+    assert.match(await getUssdResponse(`1*3*1*${type}`), /^CON Where/);
     for (const [locationPath, location] of locations) {
-      const path = `1*3*3*${type}*${locationPath}`;
+      const path = `1*3*1*${type}*${locationPath}`;
       const response = await getUssdResponse(path);
       assert.ok(response.includes(`Type: ${types[type - 1]}\nLocation: ${location}`));
       assert.equal(await getUssdResponse(`${path}*2`), 'END Incident report cancelled.');
     }
   }
-  assert.match(await getUssdResponse('1*3*3*1*1*0*3'), /Location: Library/);
+  assert.match(await getUssdResponse('1*3*1*1*1*0*3'), /Location: Library/);
 });
 
 test('invalid input and trailing selections cannot trigger writes', async () => {
-  for (const text of ['9', '1*9', '2*7', '1**1', null, 1, {}, [], '__proto__', '1*3*3*constructor', '1*3*3*1*constructor', '1*3*3*1*9', '1*3*3*1*1*9', '1*4*6*6', '1*3*3*1*1*1*1*1*0', '1*4*6*1*0']) {
+  for (const text of ['9', '1*9', '2*7', '1**1', null, 1, {}, [], '__proto__', '1*3*1*constructor', '1*3*1*1*constructor', '1*3*1*1*9', '1*3*1*1*1*9', '1*4*6*6', '1*3*1*1*1*1*1*1*0', '1*4*6*1*0']) {
     assert.match(await getUssdResponse(text, phone), /^END (Invalid option|Zabin bai dace ba)/, JSON.stringify(text));
   }
-  assert.match(await getUssdResponse('1*3*3*1*1*1*1*1'), /valid phone number/);
+  assert.match(await getUssdResponse('1*3*1*1*1*1*1*1'), /valid phone number/);
   assert.match(await getUssdResponse('1*4*6*1', {}), /valid phone number/);
 });
 
@@ -92,18 +92,18 @@ test('error logging hides MongoDB credentials', (t) => {
 
 test('hostel navigation supports zero and numbered Back, including reselection', async () => {
   for (const back of ['0', '4']) {
-    assert.match(await getUssdResponse(`1*3*3*1*1*1*${back}`), /^CON Select Hostel Type/);
+    assert.match(await getUssdResponse(`1*3*1*1*1*1*${back}`), /^CON Select Hostel Type/);
   }
   for (const back of ['0', '3']) {
-    assert.match(await getUssdResponse(`1*3*3*1*1*${back}`), /^CON Where/);
-    assert.match(await getUssdResponse(`1*3*3*1*1*2*2*${back}`), /^CON Select Block/);
-    assert.match(await getUssdResponse(`1*3*3*3*3*${back}`), /^CON Where/);
+    assert.match(await getUssdResponse(`1*3*1*1*1*${back}`), /^CON Where/);
+    assert.match(await getUssdResponse(`1*3*1*1*1*2*2*${back}`), /^CON Select Block/);
+    assert.match(await getUssdResponse(`1*3*1*3*3*${back}`), /^CON Where/);
   }
   for (const back of ['0', '6']) {
-    assert.match(await getUssdResponse(`1*3*3*1*${back}`), /^CON Report Incident/);
+    assert.match(await getUssdResponse(`1*3*1*1*${back}`), /^CON Report Incident/);
   }
-  assert.match(await getUssdResponse('1*3*3*1*1*1*0*2*2'), /Location: Female Hostel - Block B/);
-  assert.match(await getUssdResponse('1*3*3*1*1*2*2*0*3'), /Location: Female Hostel - Block C/);
+  assert.match(await getUssdResponse('1*3*1*1*1*1*0*2*2'), /Location: Female Hostel - Block B/);
+  assert.match(await getUssdResponse('1*3*1*1*1*2*2*0*3'), /Location: Female Hostel - Block C/);
 });
 
 test('incident submissions preserve location, phone, pending status and generated reference', async (t) => {
@@ -121,9 +121,9 @@ test('incident submissions preserve location, phone, pending status and generate
     return report;
   });
   const cases = [
-    ['1*3*3*1*1*1*1*1', 'Theft', 'Male Hostel - Block A'],
-    ['1*3*3*4*1*2*3*1', 'Security Threat', 'Female Hostel - Block C'],
-    ['1*3*3*3*3*1', 'Accident', 'Library'],
+    ['1*3*1*1*1*1*1*1', 'Theft', 'Male Hostel - Block A'],
+    ['1*3*1*4*1*2*3*1', 'Security Threat', 'Female Hostel - Block C'],
+    ['1*3*1*3*3*1', 'Accident', 'Library'],
   ];
   for (const [path, type, location] of cases) {
     const response = await getUssdResponse(path, phone);
@@ -137,6 +137,6 @@ test('incident submissions preserve location, phone, pending status and generate
     assert.equal(report.status, 'pending');
   }
   assert.equal(saved.length, 3);
-  assert.match(await getUssdResponse('1*3*3*1*1*1*1*1*0', phone), /^END Invalid option/);
+  assert.match(await getUssdResponse('1*3*1*1*1*1*1*1*0', phone), /^END Invalid option/);
   assert.equal(saved.length, 3);
 });

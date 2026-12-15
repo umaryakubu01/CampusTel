@@ -1,0 +1,16 @@
+import { Router } from 'express';
+import adminAuth from '../middleware/adminAuth.js';
+import { requireRole, enforceDepartmentScope, roles } from '../middleware/adminRoles.js';
+import * as controller from '../controllers/adminFoundationController.js';
+const router = Router();
+const superAdmin = requireRole('super_admin');
+router.get('/departments', adminAuth, requireRole('super_admin', 'department_admin'), enforceDepartmentScope, controller.listDepartments);
+router.post('/departments', adminAuth, superAdmin, controller.createDepartment);
+router.patch('/departments/:id', adminAuth, superAdmin, controller.updateDepartment);
+router.get('/administrators', adminAuth, superAdmin, controller.listAdmins);
+router.post('/administrators', adminAuth, superAdmin, controller.createAdmin);
+router.patch('/administrators/:id', adminAuth, superAdmin, controller.updateAdmin);
+router.delete('/administrators/:id', adminAuth, superAdmin, controller.archiveAdministrator);
+router.get('/academic-settings', adminAuth, requireRole(...roles), controller.getSettings);
+router.patch('/academic-settings', adminAuth, superAdmin, controller.updateSettings);
+export default router;
